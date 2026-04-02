@@ -1,0 +1,119 @@
+<div class="practice-page">
+
+  <!-- INTRO / No words due -->
+  <div class="intro-screen" *ngIf="phase() === 'intro'">
+    <div *ngIf="hasDueWords; else noDue">
+      <div class="intro-icon">🎯</div>
+      <h2>Practice Time</h2>
+      <p>You have <strong>{{ totalWords() }}</strong> word{{ totalWords() === 1 ? '' : 's' }} due for review today.</p>
+      <p class="intro-hint">The app will say each word — then it's your turn to pronounce it.</p>
+      <button class="btn-start" (click)="startSession()">Start session</button>
+    </div>
+    <ng-template #noDue>
+      <div class="intro-icon">✅</div>
+      <h2>All caught up!</h2>
+      <p>No words due for review today. Come back tomorrow or keep learning new words.</p>
+    </ng-template>
+  </div>
+
+  <!-- ACTIVE PRACTICE -->
+  <div class="practice-screen" *ngIf="phase() !== 'intro' && phase() !== 'done'">
+
+    <!-- Progress -->
+    <div class="practice-progress">
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="progress()"></div>
+      </div>
+      <span class="progress-label">{{ currentIndex() + 1 }} / {{ totalWords() }}</span>
+    </div>
+
+    <!-- Word card -->
+    <div class="flashcard" *ngIf="currentWord()">
+      <div class="flashcard-category" [class]="'cat--' + currentWord().category">
+        <!-- {{ currentWord().category === 'technical' ? '⚙️ Tech' : currentWord().category === 'slang' ? '🇺🇸 Slang' : '📖 General' }} -->
+      </div>
+      <h1 class="flashcard-word">{{ currentWord().word }}</h1>
+      <p class="flashcard-phonetic" *ngIf="currentWord().phonetic">{{ currentWord().phonetic }}</p>
+      <p class="flashcard-translation" *ngIf="translation()">🇦🇷 {{ translation() }}</p>
+
+      <!-- Definition preview -->
+      <div class="flashcard-def" *ngIf="currentWord().meanings?.[0]?.definitions?.[0]">
+        <span class="pos">{{ currentWord().meanings[0].partOfSpeech }}</span>
+        <p>{{ currentWord().meanings[0].definitions[0].definition }}</p>
+      </div>
+    </div>
+
+    <!-- LISTEN phase -->
+    <div class="phase-controls" *ngIf="phase() === 'listen'">
+      <p class="phase-instruction">Listen carefully to the pronunciation</p>
+      <div class="phase-buttons">
+        <button class="btn-secondary" (click)="speakAgain()">
+          🔊 Hear again
+        </button>
+        <button class="btn-primary" (click)="goToSpeak()">
+          🎙️ Now I'll say it
+        </button>
+      </div>
+    </div>
+
+    <!-- SPEAK phase -->
+    <div class="phase-controls" *ngIf="phase() === 'speak'">
+      <p class="phase-instruction">Say the word out loud</p>
+      <div class="phase-buttons" *ngIf="recState() === 'idle'">
+        <button class="btn-secondary" (click)="speakAgain()">🔊 Hear again</button>
+        <button class="btn-mic-large" (click)="startListening()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+          Tap to speak
+        </button>
+      </div>
+      <div class="listening-state" *ngIf="recState() === 'listening'">
+        <div class="listening-animation">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p>Listening...</p>
+      </div>
+    </div>
+
+    <!-- RESULT phase -->
+    <div class="result-controls" *ngIf="phase() === 'result'">
+      <div class="result-score-row" *ngIf="recScore() !== null">
+        <div class="result-score" [class]="getScoreClass(recScore()!)">
+          <span>{{ recScore() }}%</span>
+        </div>
+        <div class="result-transcript">
+          <p>You said: <em>"{{ recTranscript() }}"</em></p>
+          <p>Word: <strong>{{ currentWord()?.word }}</strong></p>
+        </div>
+      </div>
+      <p class="result-question">How well did you know it?</p>
+      <div class="result-buttons">
+        <button class="btn-result btn--retry" (click)="retry()">🔁 Try again</button>
+        <button class="btn-result btn--hard" (click)="submitResult(1)">😰 Hard</button>
+        <button class="btn-result btn--good" (click)="submitResult(4)">👍 Good</button>
+        <button class="btn-result btn--easy" (click)="submitResult(5)">🎉 Easy</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- DONE screen -->
+  <div class="done-screen" *ngIf="phase() === 'done'">
+    <div class="done-icon">🏆</div>
+    <h2>Session complete!</h2>
+    <div class="done-avg" [class]="getScoreClass(getSessionAvg())">
+      {{ getSessionAvg() }}% avg
+    </div>
+    <div class="done-results">
+      <div class="done-result-row" *ngFor="let r of sessionResults()">
+        <span class="done-word">{{ r.word }}</span>
+        <span class="done-score" [class]="getScoreClass(r.score)">{{ r.score }}%</span>
+      </div>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,136 @@
+<div
+  class="word-card"
+  [class.word-card--expanded]="isExpanded"
+  [class.word-card--learned]="isLearned"
+  [class.word-card--review]="word.needsReview"
+  (click)="toggleExpand()"
+>
+  <!-- Card Header -->
+  <div class="card-header">
+    <div class="word-index">{{ index + 1 }}</div>
+
+    <div class="word-main">
+      <h2 class="word-text">{{ word.word }}</h2>
+      <span class="phonetic" *ngIf="word.phonetic">{{ word.phonetic }}</span>
+    </div>
+
+    <div class="card-actions">
+      <span class="sm2-badge" *ngIf="word.sm2.repetitions > 0" title="Next review in {{ word.sm2.interval }} days">
+        📅 ×{{ word.sm2.repetitions }}
+      </span>
+      <span class="category-badge" [class]="getCategoryClass()">
+        {{ getCategoryLabel() }}
+      </span>
+      <button class="btn-speak" [class.speaking]="isSpeaking" (click)="speak($event)" title="Hear pronunciation">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Expanded Content -->
+  <div class="card-body" *ngIf="isExpanded">
+
+    <!-- Spanish translation -->
+    <div class="translation-row">
+      <span class="translation-label">🇦🇷 en español</span>
+      <span class="translation-value" *ngIf="!isTranslating() && translation()">{{ translation() }}</span>
+      <span class="translation-loading" *ngIf="isTranslating()">traduciendo...</span>
+    </div>
+
+    <!-- Definitions -->
+    <div class="meaning" *ngFor="let meaning of word.meanings">
+      <span class="part-of-speech">{{ meaning.partOfSpeech }}</span>
+      <div class="definition" *ngFor="let def of meaning.definitions">
+        <p class="def-text">{{ def.definition }}</p>
+        <p class="example" *ngIf="def.example"><em>"{{ def.example }}"</em></p>
+      </div>
+    </div>
+
+    <!-- Voice Practice Section -->
+    <div class="voice-section" *ngIf="!isLearned">
+      <div class="voice-header">
+        <span class="voice-label">🎙️ Pronounce it</span>
+        <span class="voice-hint">Tap the mic and say the word</span>
+      </div>
+
+      <!-- Idle state -->
+      <div class="voice-controls" *ngIf="recState() === 'idle'">
+        <button class="btn-mic" (click)="startListening($event)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+          Start speaking
+        </button>
+      </div>
+
+      <!-- Listening state -->
+      <div class="voice-listening" *ngIf="recState() === 'listening'" (click)="$event.stopPropagation()">
+        <div class="listening-animation">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p>Listening...</p>
+        <button class="btn-stop" (click)="stopListening($event)">Stop</button>
+      </div>
+
+      <!-- Result state -->
+      <div class="voice-result" *ngIf="recState() === 'done'" (click)="$event.stopPropagation()">
+        <div class="score-ring" [class]="getScoreClass()">
+          <span class="score-number">{{ recScore() }}</span>
+          <span class="score-pct">%</span>
+        </div>
+        <div class="score-details">
+          <p class="score-label">{{ getScoreLabel() }}</p>
+          <p class="score-transcript">You said: <em>"{{ recTranscript() }}"</em></p>
+        </div>
+        <button class="btn-retry-mic" (click)="retryListening($event)">
+          Try again
+        </button>
+      </div>
+
+      <!-- Error state -->
+      <div class="voice-error" *ngIf="recState() === 'error'" (click)="$event.stopPropagation()">
+        <p>Couldn't hear you. <button class="btn-link" (click)="retryListening($event)">Try again</button></p>
+      </div>
+
+      <!-- Unsupported -->
+      <div class="voice-unsupported" *ngIf="recState() === 'unsupported'">
+        <p>🚫 Voice recognition not supported in this browser. Try Chrome.</p>
+      </div>
+    </div>
+
+    <!-- Action buttons -->
+    <div class="card-footer" *ngIf="!isLearned">
+      <button class="btn btn--review" (click)="onReview($event)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="1 4 1 10 7 10"></polyline>
+          <path d="M3.51 15a9 9 0 1 0 .49-3.62"></path>
+        </svg>
+        Need more practice
+      </button>
+      <button class="btn btn--learned" (click)="onLearned($event)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        Got it!
+      </button>
+    </div>
+
+    <div class="learned-badge" *ngIf="isLearned">
+      ✅ Learned · next review in {{ word.sm2.interval }} day{{ word.sm2.interval === 1 ? '' : 's' }}
+    </div>
+  </div>
+
+  <div class="expand-hint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      [style.transform]="isExpanded ? 'rotate(180deg)' : 'rotate(0)'">
+      <polyline points="6 9 12 15 18 9"></polyline>
+    </svg>
+  </div>
+</div>

@@ -1,0 +1,76 @@
+<div class="daily-page">
+
+  <header class="page-header">
+    <div class="header-top">
+      <div>
+        <h1 class="app-title">PronounceIt</h1>
+        <p class="app-subtitle">{{ getTodayDate() }}</p>
+      </div>
+      <div class="streak-badge" *ngIf="stats().streak > 0">
+        🔥 {{ stats().streak }} day streak
+      </div>
+    </div>
+
+    <!-- Review due alert -->
+    <div class="review-alert" *ngIf="reviewDueCount() > 0">
+      <span>⚡ {{ reviewDueCount() }} word{{ reviewDueCount() === 1 ? '' : 's' }} due for review</span>
+      <span class="review-hint">→ go to Practice tab</span>
+    </div>
+
+    <div class="progress-section" *ngIf="!isLoading() && words().length > 0">
+      <div class="progress-labels">
+        <span>{{ learnedCount() }} / {{ words().length }} learned today</span>
+        <span>{{ progress() }}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="progress()" [class.progress-fill--complete]="progress() === 100"></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="loading-state" *ngIf="isLoading()">
+    <div class="spinner"></div>
+    <p>Loading your daily words...</p>
+  </div>
+
+  <div class="error-state" *ngIf="hasError() && !isLoading()">
+    <p>😕 Couldn't load words. Check your connection.</p>
+    <button class="btn-retry" (click)="refresh()">Try again</button>
+  </div>
+
+  <div class="completed-state" *ngIf="!isLoading() && progress() === 100">
+    <div class="completed-emoji">🎉</div>
+    <h2>All done for today!</h2>
+    <p>You learned {{ learnedCount() }} words.</p>
+    <div class="total-stats">
+      <div class="stat">
+        <span class="stat-number">{{ stats().totalLearned }}</span>
+        <span class="stat-label">Total learned</span>
+      </div>
+      <div class="stat">
+        <span class="stat-number">{{ stats().streak }}</span>
+        <span class="stat-label">Day streak</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="words-list" *ngIf="!isLoading() && !hasError() && words().length > 0">
+    <app-word-card
+      *ngFor="let word of words(); let i = index; trackBy: trackByWordId"
+      [word]="word"
+      [index]="i"
+      (reviewed)="onReviewed($event)"
+    />
+  </div>
+
+  <div class="footer-actions" *ngIf="!isLoading() && progress() < 100">
+    <button class="btn-refresh" (click)="refresh()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="1 4 1 10 7 10"></polyline>
+        <path d="M3.51 15a9 9 0 1 0 .49-3.62"></path>
+      </svg>
+      New batch
+    </button>
+  </div>
+
+</div>
